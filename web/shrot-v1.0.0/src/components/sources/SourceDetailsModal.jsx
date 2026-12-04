@@ -117,7 +117,7 @@ export default function SourceDetailsModal({ source, open, onClose, onEdit, canM
               }
             />
             <DetailRow label="Volume" value={formatVolume(source.volume)} />
-            <DetailRow label="Sensor device" value={source.deviceId || 'Not linked'} />
+            <DetailRow label="Sensor device" value="—" />
             <DetailRow
               label="Last reading"
               value={source.lastReadingAt ? formatDate(source.lastReadingAt) : 'No readings yet'}
