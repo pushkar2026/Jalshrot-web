@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FiPlus, FiRefreshCw, FiSearch, FiDownload } from 'react-icons/fi';
 import PageHeader from '../components/layout/PageHeader';
-import SourceFilters from '../components/sources/SourceFilters';
 import SourceTable from '../components/sources/SourceTable';
 import SourceDetailsModal from '../components/sources/SourceDetailsModal';
 import SourceFormModal from '../components/sources/SourceFormModal';
@@ -15,18 +14,9 @@ import { useSources } from '../hooks/useSources';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { deleteSource } from '../api/sources';
-import { filterSources, searchSources } from '../lib/source';
+import { filterSources } from '../lib/source';
 
 const PAGE_SIZE = 10;
-
-const emptyFilters = {
-  search: '',
-  state: '',
-  district: '',
-  type: '',
-  condition: '',
-  potableOnly: false,
-};
 
 export default function SourcesPage() {
   const { sources, loading, error, reload } = useSources();
@@ -34,10 +24,7 @@ export default function SourcesPage() {
   const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [filters, setFilters] = useState(() => ({
-    ...emptyFilters,
-    type: searchParams.get('type') || '',
-  }));
+  const typeFilter = searchParams.get('type') || '';
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -46,29 +33,17 @@ export default function SourcesPage() {
   const [deletingLoading, setDeletingLoading] = useState(false);
 
   const filtered = useMemo(
-    () => searchSources(filterSources(sources, filters), filters.search),
-    [sources, filters]
+    () => (typeFilter ? filterSources(sources, { type: typeFilter }) : sources),
+    [sources, typeFilter]
   );
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-  const hasFilters = Boolean(
-    filters.search || filters.state || filters.district || filters.type || filters.condition || filters.potableOnly
-  );
-
-  useEffect(() => {
-    if (filters.type) setSearchParams({ type: filters.type }, { replace: true });
-    else setSearchParams({}, { replace: true });
-  }, [filters.type, setSearchParams]);
-
-  const handleFilterChange = (partial) => {
-    setFilters((current) => ({ ...current, ...partial }));
-    setPage(1);
-  };
+  const hasFilters = Boolean(typeFilter);
 
   const resetFilters = () => {
-    setFilters({ ...emptyFilters });
+    setSearchParams({}, { replace: true });
     setPage(1);
   };
 
@@ -157,85 +132,73 @@ export default function SourcesPage() {
       />
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-          <aside className="rounded-xl border border-ink-200 bg-white p-4 shadow-soft dark:border-ink-800 dark:bg-ink-900">
-            <SourceFilters
-              filters={filters}
-              onChange={handleFilterChange}
-              onReset={resetFilters}
-              sources={sources}
-              variant="stacked"
-            />
-          </aside>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium text-ink-500 dark:text-ink-400">
+              {loading
+                ? 'Loading sources…'
+                : `Showing ${filtered.length} source${filtered.length === 1 ? '' : 's'}${
+                    hasFilters ? ' matching your filters' : ''
+                  }`}
+            </p>
+            <button
+              type="button"
+              onClick={reload}
+              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold text-ink-500 transition hover:bg-ink-100 hover:text-ink-800 dark:text-ink-400 dark:hover:bg-ink-800 dark:hover:text-white"
+            >
+              <FiRefreshCw size={12} /> Refresh
+            </button>
+          </div>
 
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-medium text-ink-500 dark:text-ink-400">
-                {loading
-                  ? 'Loading sources…'
-                  : `Showing ${filtered.length} source${filtered.length === 1 ? '' : 's'}${
-                      hasFilters ? ' matching your filters' : ''
-                    }`}
-              </p>
-              <button
-                type="button"
-                onClick={reload}
-                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold text-ink-500 transition hover:bg-ink-100 hover:text-ink-800 dark:text-ink-400 dark:hover:bg-ink-800 dark:hover:text-white"
-              >
-                <FiRefreshCw size={12} /> Refresh
-              </button>
-            </div>
-
-            <div className="mt-3">
-              {loading ? (
-                <TableSkeleton rows={8} />
-              ) : error ? (
-                <EmptyState
-                  icon={FiSearch}
-                  title="Could not load water sources"
-                  description={error}
-                  action={
-                    <Button variant="outline" onClick={reload} icon={<FiRefreshCw size={14} />}>
-                      Try again
+          <div className="mt-3">
+            {loading ? (
+              <TableSkeleton rows={8} />
+            ) : error ? (
+              <EmptyState
+                icon={FiSearch}
+                title="Could not load water sources"
+                description={error}
+                action={
+                  <Button variant="outline" onClick={reload} icon={<FiRefreshCw size={14} />}>
+                    Try again
+                  </Button>
+                }
+              />
+            ) : pageItems.length ? (
+              <SourceTable
+                sources={pageItems}
+                startIndex={(currentPage - 1) * PAGE_SIZE + 1}
+                onView={setSelected}
+                onEdit={canManageSources ? openEdit : undefined}
+                onDelete={canManageSources ? setDeleting : undefined}
+                readOnly={!canManageSources}
+              />
+            ) : (
+              <EmptyState
+                icon={FiSearch}
+                title={hasFilters ? 'No sources match your filters' : 'No water sources documented yet'}
+                description={
+                  hasFilters
+                    ? 'Try clearing the active filter to view all water sources.'
+                    : 'Once sources are added by an administrator they will appear here.'
+                }
+                action={
+                  hasFilters ? (
+                    <Button variant="outline" onClick={resetFilters}>
+                      Clear filters
                     </Button>
-                  }
-                />
-              ) : pageItems.length ? (
-                <SourceTable
-                  sources={pageItems}
-                  startIndex={(currentPage - 1) * PAGE_SIZE + 1}
-                  onView={setSelected}
-                  onEdit={canManageSources ? openEdit : undefined}
-                  onDelete={canManageSources ? setDeleting : undefined}
-                  readOnly={!canManageSources}
-                />
-              ) : (
-                <EmptyState
-                  icon={FiSearch}
-                  title={hasFilters ? 'No sources match your filters' : 'No water sources documented yet'}
-                  description={
-                    hasFilters
-                      ? 'Try a different district, resource type or search term.'
-                      : 'Once sources are added by an administrator they will appear here.'
-                  }
-                  action={
-                    hasFilters ? (
-                      <Button variant="outline" onClick={resetFilters}>
-                        Clear filters
-                      </Button>
-                    ) : null
-                  }
-                />
-              )}
-            </div>
+                  ) : null
+                }
+              />
+            )}
+          </div>
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-ink-400">
-                {filtered.length > 0 &&
-                  `Showing ${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(currentPage * PAGE_SIZE, filtered.length)} of ${filtered.length}`}
-              </p>
-              <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
-            </div>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-ink-400">
+              {filtered.length > 0 &&
+                `Showing ${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(currentPage * PAGE_SIZE, filtered.length)} of ${filtered.length}`}
+            </p>
+            <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
           </div>
         </div>
       </div>

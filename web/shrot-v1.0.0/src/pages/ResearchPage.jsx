@@ -46,9 +46,9 @@ const SCIENTIFIC_LEADERS = [
 ];
 
 const IMPLEMENTATION_TEAM = [
-  { name: 'Abhishek Pokhriyal', initials: 'AP' },
-  { name: 'Alisha Ziya Kavish', initials: 'AZ' },
-  { name: 'Meet Chauhan', initials: 'MC' },
+  { name: 'Abhishek Pokhriyal', initials: 'AP', image: '/images/abhishek.jpg' },
+  { name: 'Alisha Ziya Kavish', initials: 'AZ', image: '/images/alisha.jpg' },
+  { name: 'Meet Chauhan', initials: 'MC', image: '/images/meet.jpg' },
 ];
 
 const institutionName = 'G.B. Pant Institute of Engineering & Technology, Uttarakhand';
@@ -70,7 +70,7 @@ function Avatar({ initials, image, alt, large = false, medium = false }) {
   return (
     <span
       className={`grid shrink-0 place-items-center overflow-hidden rounded-full border-4 border-brand-50 bg-brand-100 font-display font-bold text-brand-700 dark:border-brand-500/15 dark:bg-brand-500/20 dark:text-brand-200 ${
-        large ? 'h-24 w-24 text-2xl' : medium ? 'h-[84px] w-[84px] text-xl' : 'h-14 w-14 text-base'
+        large ? 'h-28 w-28 text-2xl' : medium ? 'h-24 w-24 text-xl' : 'h-16 w-16 text-base'
       }`}
     >
       {image ? (
@@ -160,8 +160,12 @@ export default function ResearchPage() {
                 key={person.name}
                 className="flex items-center gap-4 rounded-2xl border border-ink-200 bg-white p-5 shadow-sm dark:border-ink-800 dark:bg-ink-900"
               >
-                <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-brand-200 bg-brand-50 font-display text-lg font-bold text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300">
-                  {person.initials}
+                <span className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-2xl border border-brand-200 bg-brand-50 font-display text-lg font-bold text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300">
+                  {person.image ? (
+                    <img src={person.image} alt={person.name} className="h-full w-full object-cover" />
+                  ) : (
+                    person.initials
+                  )}
                 </span>
                 <div className="min-w-0">
                   <h3 className="text-sm font-bold text-ink-900 dark:text-white">{person.name}</h3>
